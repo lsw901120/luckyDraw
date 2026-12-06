@@ -74,19 +74,34 @@ button:focus-visible {
 }
 .toolbar { display: flex; gap: 8px; }
 .tool {
-  min-height: max(37px, calc(39 * var(--unit)));
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max(37px, calc(39 * var(--unit)));
+  aspect-ratio: 1;
+  padding: 0;
   border: 1px solid var(--edge);
   border-radius: 7px;
   background: #fbfaf5;
   color: var(--muted);
-  font-size: clamp(.77rem, calc(14 * var(--unit)), 1.55rem);
-  white-space: nowrap;
 }
-.tool:hover { border-color: #a48652; color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .tool:hover { z-index: 3; border-color: #a48652; color: var(--accent); }
+  .tool:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: var(--ink);
+    color: #fbfaf5;
+    font-size: clamp(.78rem, calc(13 * var(--unit)), 1.3rem);
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
 .icon { position: relative; display: inline-block; width: 16px; height: 16px; flex: none; }
 .icon-screen {
   border: 1px solid currentColor;
@@ -327,8 +342,7 @@ kbd {
   .brand { gap: 6px; font-size: .69rem; letter-spacing: .13em; }
   .brand .star { width: 15px; height: 15px; }
   .toolbar { gap: 5px; }
-  .tool { min-height: 35px; padding: 0 7px; font-size: .73rem; gap: 4px; }
-  .tool .icon { scale: .84; }
+  .tool { width: 44px; }
   .stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -360,9 +374,6 @@ kbd {
 @media (max-width: 660px) and (max-height: 720px) and (orientation: portrait) {
   .experience { padding-block: 0; }
 }
-@media (max-width: 325px) {
-  #fullscreenText { display: none; }
-}
 @media (pointer: coarse) { .hint:not(.finished) { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
@@ -374,11 +385,11 @@ kbd {
 <header class="top frame">
   <div class="brand"><span class="star" aria-hidden="true"></span> LUCKY DRAW</div>
   <div class="toolbar">
-    <button class="tool" id="sound" type="button" aria-label="효과음" aria-pressed="true">
-      <span class="icon icon-sound" aria-hidden="true"></span><span id="soundText" aria-hidden="true">소리 켜짐</span>
+    <button class="tool" id="sound" type="button" aria-label="효과음" aria-pressed="true" data-tooltip="소리 끄기">
+      <span class="icon icon-sound" aria-hidden="true"></span>
     </button>
-    <button class="tool" id="fullscreen" type="button" aria-label="전체 화면" aria-pressed="false" hidden>
-      <span class="icon icon-screen" aria-hidden="true"></span><span id="fullscreenText" aria-hidden="true">전체 화면</span>
+    <button class="tool" id="fullscreen" type="button" aria-label="전체 화면" aria-pressed="false" data-tooltip="전체 화면" hidden>
+      <span class="icon icon-screen" aria-hidden="true"></span>
     </button>
   </div>
 </header>
@@ -1173,10 +1184,11 @@ document.addEventListener("keydown", event => {
   activateJar();
 });
 
-$("sound").addEventListener("click", () => {
+const sound = $("sound");
+sound.addEventListener("click", () => {
   soundOn = !soundOn;
-  $("sound").setAttribute("aria-pressed", String(soundOn));
-  $("soundText").textContent = soundOn ? "소리 켜짐" : "소리 꺼짐";
+  sound.setAttribute("aria-pressed", String(soundOn));
+  sound.dataset.tooltip = soundOn ? "소리 끄기" : "소리 켜기";
   if (soundOn) audioReady();
   else if (audio?.state === "running") audio.suspend().catch(() => {});
 });
@@ -1202,7 +1214,7 @@ function fullscreenChanged() {
   const expanded = Boolean(fullscreenElement());
   page.classList.toggle("is-fullscreen", expanded);
   fullscreen.setAttribute("aria-pressed", String(expanded));
-  $("fullscreenText").textContent = expanded ? "전체 화면 종료" : "전체 화면";
+  fullscreen.dataset.tooltip = expanded ? "전체 화면 종료" : "전체 화면";
   if (expanded) {
     window.scrollTo(0, 0);
     syncFullscreenHeight();
