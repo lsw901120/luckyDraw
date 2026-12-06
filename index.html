@@ -243,9 +243,22 @@ kbd {
   border-radius: 12px;
   background: #fbfaf5;
 }
+.results-head { display: flex; align-items: center; gap: max(12px, calc(18 * var(--unit))); }
 .result-label { display: grid; justify-items: center; flex: 0 0 auto; text-align: center; }
 .result-label h2 { margin: 0 0 4px; color: var(--ink); font-size: clamp(.91rem, calc(16 * var(--unit)), 2rem); letter-spacing: -.025em; }
 .count { color: var(--accent); font-family: var(--result-numerals); font-size: clamp(.9rem, calc(15 * var(--unit)), 1.9rem); letter-spacing: .09em; font-variant-numeric: lining-nums tabular-nums; }
+.return-slip {
+  min-height: max(33px, calc(36 * var(--unit)));
+  padding: 0 10px;
+  border: 1px solid #d7c7a8;
+  border-radius: 6px;
+  background: #f5eee0;
+  color: var(--accent);
+  font-size: clamp(.77rem, calc(13 * var(--unit)), 1.55rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.return-slip:hover { border-color: #a48652; background: #efe4cf; }
 .slots { display: grid; grid-template-columns: repeat(7, minmax(32px, calc(64 * var(--unit)))); gap: max(5px, calc(14 * var(--unit))); margin: 0; padding: 0; list-style: none; }
 .slot {
   position: relative;
@@ -324,7 +337,8 @@ kbd {
   .artwork { width: min(119%, 640px); }
   .copy .hint { margin: 7px 0 0; justify-content: center; }
   .results { flex-wrap: wrap; gap: 10px; padding: 11px 12px 13px; margin-top: 9px; }
-  .result-label { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  .results-head { width: 100%; min-height: 33px; }
+  .result-label { display: flex; justify-content: space-between; align-items: center; flex: 1; }
   .result-label h2 { font-size: .91rem; margin: 0; }
   .slots { width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
   .slot { height: 37px; }
@@ -364,9 +378,12 @@ kbd {
     </div>
   </section>
   <section class="results" aria-labelledby="results-title">
-    <div class="result-label">
-      <h2 id="results-title">뽑은 번호</h2>
-      <div class="count"><span id="count">0</span> / 7</div>
+    <div class="results-head">
+      <div class="result-label">
+        <h2 id="results-title">뽑은 번호</h2>
+        <div class="count"><span id="count">0</span> / 7</div>
+      </div>
+      <button class="return-slip" id="return-slip" type="button" aria-label="마지막 쪽지를 통에 다시 넣기" hidden>쪽지 다시 넣기</button>
     </div>
     <ol class="slots" id="slots" role="list"></ol>
   </section>
@@ -381,6 +398,7 @@ const canvas = $("scene");
 const stage = $("stage");
 const flightCanvas = $("result-flight");
 const jar = $("jar");
+const returnButton = $("return-slip");
 const instructions = $("instructions");
 const drawPrompt = instructions.textContent;
 const drawLabel = jar.getAttribute("aria-label");
@@ -432,17 +450,23 @@ try {
   // The draw still works in browsers that disable storage for local files.
 }
 const numbers = shuffledNumbers(previousOrder);
-try {
-  history.replaceState({luckyDrawOrder: numbers.join("")}, "");
-} catch {
-  try { sessionStorage.setItem("luckyDrawOrder", numbers.join("")); } catch {}
+
+function rememberOrder() {
+  const order = numbers.join("");
+  try {
+    history.replaceState({luckyDrawOrder: order}, "");
+  } catch {
+    try { sessionStorage.setItem("luckyDrawOrder", order); } catch {}
+  }
 }
+rememberOrder();
 
 let soundOn = true;
 let audio;
 let rustle;
 let drawCount = 0;
 let active = null;
+let lastFiled = null;
 let animationFrame = 0;
 const paperPositions = [
   {x: 431, y: 390, width: 81, angle: -.36, tint: 2},
@@ -704,6 +728,7 @@ const revealY = 180;
 const liftY = 143;
 const liftAngle = -.17;
 const flightDuration = 640;
+const returnDuration = 480;
 const flightWidth = 320;
 const flightHeight = 280;
 
@@ -764,17 +789,22 @@ function paint(time = 0) {
   const target = current?.slip;
   const drawing = current?.phase === "drawing";
   let pile = slips;
-  if (current) pile = time < liftAt ? movingPile(current.placements, time) : current.remaining;
-  const rising = drawing && time >= liftAt && time < releaseAt ? risingSlip(target, time) : null;
+  if (current) pile = drawing && time < liftAt ? movingPile(current.placements, time) : current.remaining;
+  let movingSlip;
+  if (drawing && time >= liftAt && time < releaseAt) movingSlip = risingSlip(target, time);
+  if (current?.phase === "returning") {
+    const reversedLift = mix(releaseAt, liftAt, segment(time, 0, returnDuration));
+    movingSlip = risingSlip(target, reversedLift);
+  }
   for (const slip of pile) {
     foldedSlip(slip.x, slip.y, slip.width, slip.angle, slip.tint);
   }
-  if (rising && rising.y >= 163) {
-    foldedSlip(rising.x, rising.y, rising.width, rising.angle, rising.tint);
+  if (movingSlip && movingSlip.y >= 163) {
+    foldedSlip(movingSlip.x, movingSlip.y, movingSlip.width, movingSlip.angle, movingSlip.tint);
   }
   ctx.drawImage(frontGlass.surface, 0, 0, W, H);
-  if (rising && rising.y < 163) {
-    foldedSlip(rising.x, rising.y, rising.width, rising.angle, rising.tint);
+  if (movingSlip && movingSlip.y < 163) {
+    foldedSlip(movingSlip.x, movingSlip.y, movingSlip.width, movingSlip.angle, movingSlip.tint);
   }
   if (drawing && time >= releaseAt) {
     const progress = ease(segment(time, releaseAt, revealAt));
@@ -887,6 +917,57 @@ function makeConfetti() {
   });
 }
 
+function returnableSelection() {
+  if (active) return active.phase === "revealed" && drawCount < TOTAL - 1 ? active : null;
+  return lastFiled;
+}
+
+function updateReturnButton() {
+  returnButton.hidden = !returnableSelection();
+}
+
+function reshuffleAfterReturn(number) {
+  const remaining = shuffle(numbers.slice(drawCount).filter(value => value !== number));
+  remaining.splice(1 + randomIndex(remaining.length), 0, number);
+  numbers.splice(drawCount, remaining.length, ...remaining);
+  rememberOrder();
+}
+
+function finishReturn(selection) {
+  active = null;
+  slips = [...selection.remaining, selection.slip].sort((a, b) => a.y - b.y);
+  jar.removeAttribute("aria-disabled");
+  jar.setAttribute("aria-label", drawLabel);
+  instructions.textContent = "유리통을 눌러 다시 뽑으세요.";
+  $("announcement").textContent = `${selection.number}번 쪽지를 통에 다시 넣었습니다. 새 번호를 뽑을 수 있습니다.`;
+  paint();
+}
+
+function returnLatest() {
+  const selection = returnableSelection();
+  if (!selection) return;
+  if (!active) {
+    drawCount -= 1;
+    selection.slot.textContent = "–";
+    selection.slot.setAttribute("aria-label", `${drawCount + 1}번째 쪽지 대기 중`);
+    selection.slot.classList.remove("filled");
+    $("count").textContent = String(drawCount);
+  }
+  lastFiled = null;
+  reshuffleAfterReturn(selection.number);
+  stage.classList.remove("is-revealed");
+  jar.setAttribute("aria-disabled", "true");
+  active = {...selection, phase: "returning", start: performance.now(), time: 0};
+  updateReturnButton();
+  if (slowMotion.matches) {
+    finishReturn(active);
+    return;
+  }
+  instructions.textContent = "쪽지를 통에 다시 넣는 중…";
+  paint();
+  if (!animationFrame) animationFrame = requestAnimationFrame(tick);
+}
+
 function revealDraw(selection) {
   selection.phase = "revealed";
   stage.classList.add("is-revealed");
@@ -894,6 +975,7 @@ function revealDraw(selection) {
   jar.setAttribute("aria-label", "당첨 쪽지를 아래 번호 칸에 넣기");
   instructions.textContent = "쪽지를 한 번 더 눌러 담으세요.";
   $("announcement").textContent = `당첨 번호 ${selection.number}번. 한 번 더 누르면 아래 번호 칸에 들어갑니다.`;
+  updateReturnButton();
   chime(drawCount + 1 === TOTAL);
 }
 
@@ -908,6 +990,8 @@ function finishDraw(selection) {
   drawCount += 1;
   $("count").textContent = String(drawCount);
   const finished = drawCount === TOTAL;
+  lastFiled = finished ? null : selection;
+  updateReturnButton();
   jar.disabled = finished;
   jar.removeAttribute("aria-disabled");
   jar.setAttribute("aria-label", drawLabel);
@@ -926,6 +1010,7 @@ function fileSlip(selection) {
   selection.phase = "filing";
   stage.classList.remove("is-revealed");
   jar.setAttribute("aria-disabled", "true");
+  updateReturnButton();
   const destination = selection.slot.getBoundingClientRect();
   const viewport = window.visualViewport;
   const visibleBottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight);
@@ -953,6 +1038,16 @@ function tick(now) {
   animationFrame = 0;
   const selection = active;
   if (!selection) return;
+  if (selection.phase === "returning") {
+    selection.time = Math.max(0, now - selection.start);
+    if (selection.time >= returnDuration) {
+      finishReturn(selection);
+      return;
+    }
+    paint(selection.time);
+    animationFrame = requestAnimationFrame(tick);
+    return;
+  }
   if (selection.phase === "filing") {
     const progress = segment(now, selection.fileAt, selection.fileAt + flightDuration);
     if (progress === 1) {
@@ -1020,6 +1115,7 @@ function activateJar() {
     pieces: makeConfetti(),
     reduced
   };
+  updateReturnButton();
   paint();
   if (!animationFrame) animationFrame = requestAnimationFrame(tick);
 }
@@ -1027,6 +1123,7 @@ function activateJar() {
 stage.addEventListener("click", event => {
   if (event.target === jar || active?.phase === "revealed") activateJar();
 });
+returnButton.addEventListener("click", returnLatest);
 document.addEventListener("keydown", event => {
   if (event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
