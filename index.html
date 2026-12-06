@@ -13,18 +13,24 @@
   --muted: #48594d;
   --accent: #725629;
   --edge: #ced4c6;
-  --unit: clamp(.63px, min(.069444vw, .111111vh), 2px);
+  --viewport-height: 100vh;
+  --layout-height: var(--fullscreen-height, var(--viewport-height));
+  --unit: clamp(.63px, min(.069444vw, calc(var(--layout-height) * .00111111)), 2px);
   --sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --serif: Georgia, "Times New Roman", serif;
   --result-numerals: "Times New Roman", "Liberation Serif", serif;
 }
-:root:fullscreen { --unit: clamp(.63px, min(.074vw, .119vh), 2.2px); }
+@supports (height: 100dvh) { :root { --viewport-height: 100dvh; } }
+:root.is-fullscreen {
+  --safe-block: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  --unit: clamp(.63px, min(.074vw, calc(var(--layout-height) * .00119)), 2.2px);
+  background: var(--background);
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
   min-width: 280px;
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--layout-height);
   display: flex;
   flex-direction: column;
   background: var(--background);
@@ -39,7 +45,7 @@ button:focus-visible {
 }
 [hidden] { display: none !important; }
 .experience { width: 100%; margin-block: auto; padding-block: clamp(8px, 1.6vh, 20px); }
-:root:fullscreen .experience { padding-block: clamp(6px, 1vh, 12px); }
+:root.is-fullscreen .experience { padding-block: max(var(--safe-block), clamp(6px, calc(var(--layout-height) * .01), 12px)); }
 .frame { width: min(calc(1280 * var(--unit)), calc(100% - clamp(44px, 7vw, 144px))); margin-inline: auto; }
 .top {
   height: clamp(52px, calc(82 * var(--unit)), 176px);
@@ -213,6 +219,16 @@ kbd {
 }
 .jar-hit:focus-visible { outline-offset: 0; }
 .jar-hit[aria-disabled="true"] { cursor: progress; }
+.stage.is-revealed { cursor: pointer; touch-action: manipulation; }
+.stage.is-revealed .jar-hit { top: 13%; }
+.result-flight {
+  position: fixed;
+  z-index: 4;
+  inset: 0 auto auto 0;
+  width: 320px;
+  height: 280px;
+  pointer-events: none;
+}
 @media (hover: hover) {
   .artwork:has(.jar-hit:not(:disabled):not([aria-disabled="true"]):hover) .art { filter: brightness(1.08); }
 }
@@ -273,15 +289,16 @@ kbd {
   .copy h1 { font-size: clamp(2.55rem, 6.3vw, 4rem); }
 }
 @media (min-width: 661px) and (max-height: 570px) {
-  .experience, :root:fullscreen .experience { padding-block: 4px; }
+  .experience { padding-block: 4px; }
+  :root.is-fullscreen .experience { padding-block: max(var(--safe-block), 4px); }
   .top { height: 42px; }
-  .stage { min-height: max(336px, min(calc(634 * var(--unit)), calc(100svh - 108px))); }
-  .artwork { width: min(124%, calc(900 * var(--unit)), calc((100svh - 82px) * 1.346)); }
+  .stage { min-height: max(336px, min(calc(634 * var(--unit)), calc(var(--layout-height) - 108px))); }
+  .artwork { width: min(124%, calc(900 * var(--unit)), calc((var(--layout-height) - 82px) * 1.346)); }
   .results { padding-block: 7px; margin-top: 7px; }
 }
 @media (max-width: 660px) {
   .experience { margin-block: 0; padding-block: 0 12px; }
-  :root:fullscreen .experience { margin-block: auto; padding-block: 12px; }
+  :root.is-fullscreen .experience { margin-block: auto; padding-block: max(var(--safe-block), 12px); }
   .frame { width: calc(100% - 26px); }
   .top { min-height: 60px; height: auto; gap: 9px; }
   .brand { gap: 6px; font-size: .69rem; letter-spacing: .13em; }
@@ -332,7 +349,7 @@ kbd {
   </div>
 </header>
 <main class="frame">
-  <section class="stage" aria-labelledby="title">
+  <section class="stage" id="stage" aria-labelledby="title">
     <div class="copy">
       <div class="title-mark" aria-hidden="true"><span class="star"></span></div>
       <h1 id="title">행운의 <span>쪽지 뽑기</span></h1>
@@ -356,14 +373,19 @@ kbd {
   <div class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 </main>
 </div>
+<canvas id="result-flight" class="result-flight" aria-hidden="true" hidden></canvas>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const canvas = $("scene");
+const stage = $("stage");
+const flightCanvas = $("result-flight");
 const jar = $("jar");
 const instructions = $("instructions");
 const drawPrompt = instructions.textContent;
+const drawLabel = jar.getAttribute("aria-label");
 const ctx = canvas.getContext("2d");
+const flightContext = flightCanvas.getContext("2d");
 const W = 720;
 const H = 535;
 const TOTAL = 7;
@@ -420,9 +442,7 @@ let soundOn = true;
 let audio;
 let rustle;
 let drawCount = 0;
-let running = false;
 let active = null;
-let displayed = null;
 let animationFrame = 0;
 const paperPositions = [
   {x: 431, y: 390, width: 81, angle: -.36, tint: 2},
@@ -619,55 +639,55 @@ function foldedSlip(x, y, width, angle, tint) {
   ctx.restore();
 }
 
-function openSlip(x, y, progress, number, angle) {
+function openSlip(p, x, y, progress, number, angle) {
   const open = Math.sin(progress * Math.PI / 2);
   const scale = .64 + open * .36;
   const left = Math.max(3, 67 * Math.sin(Math.PI * ease(segment(progress, 0, .72)) / 2));
   const right = Math.max(3, 67 * Math.sin(Math.PI * ease(segment(progress, .2, 1)) / 2));
   const height = 32 + 77 * open;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.scale(scale, scale);
-  ctx.shadowColor = "#07120abf";
-  ctx.shadowBlur = 26;
-  ctx.shadowOffsetY = 12;
+  p.save();
+  p.translate(x, y);
+  p.rotate(angle);
+  p.scale(scale, scale);
+  p.shadowColor = "#07120abf";
+  p.shadowBlur = 26;
+  p.shadowOffsetY = 12;
   const whole = new Path2D(`M ${-63-left} ${-height+7*(1-open)} L -63 ${-height} L 63 ${-height} L ${63+right} ${-height-7*(1-open)} L ${64+right} ${height-7*(1-open)} L 63 ${height} L -63 ${height} L ${-64-left} ${height+7*(1-open)} Z`);
-  fillPath(ctx, whole, "#d1b27c");
-  ctx.shadowColor = "transparent";
+  fillPath(p, whole, "#d1b27c");
+  p.shadowColor = "transparent";
   const leftPanel = new Path2D(`M ${-63-left} ${-height+7*(1-open)} L -63 ${-height} L -63 ${height} L ${-64-left} ${height+7*(1-open)} Z`);
-  fillPath(ctx, leftPanel, linear(ctx, -64-left, 0, -62, 0, [[0,"#f3e1b7"],[.75,"#faeac6"],[1,"#dcc292"]]));
+  fillPath(p, leftPanel, linear(p, -64-left, 0, -62, 0, [[0,"#f3e1b7"],[.75,"#faeac6"],[1,"#dcc292"]]));
   const centerPanel = new Path2D(`M -63 ${-height} H 63 V ${height} H -63 Z`);
-  fillPath(ctx, centerPanel, linear(ctx, -63, -height, 63, height, [[0,"#f6e7c5"],[.5,"#fff1d3"],[1,"#f3e1b6"]]));
+  fillPath(p, centerPanel, linear(p, -63, -height, 63, height, [[0,"#f6e7c5"],[.5,"#fff1d3"],[1,"#f3e1b6"]]));
   const rightPanel = new Path2D(`M 63 ${-height} L ${63+right} ${-height-7*(1-open)} L ${64+right} ${height-7*(1-open)} L 63 ${height} Z`);
-  fillPath(ctx, rightPanel, linear(ctx, 63, 0, 64+right, 0, [[0,"#d8bb84"],[.46,"#f0ddb0"],[1,"#e4ca97"]]));
-  ctx.save();
-  ctx.clip(whole);
-  ctx.fillStyle = grainPattern;
-  ctx.globalAlpha = .51;
-  ctx.fillRect(-136, -118, 272, 236);
-  ctx.restore();
-  line(ctx, whole, "#ffefc7", 1.15);
+  fillPath(p, rightPanel, linear(p, 63, 0, 64+right, 0, [[0,"#d8bb84"],[.46,"#f0ddb0"],[1,"#e4ca97"]]));
+  p.save();
+  p.clip(whole);
+  p.fillStyle = grainPattern;
+  p.globalAlpha = .51;
+  p.fillRect(-136, -118, 272, 236);
+  p.restore();
+  line(p, whole, "#ffefc7", 1.15);
   const visible = ease(segment(progress, .64, .98));
   if (visible > 0) {
-    ctx.globalAlpha = visible;
+    p.globalAlpha = visible;
     const border = new Path2D();
     border.roundRect(-114, -height + 14, 228, 2 * height - 28, 4);
-    line(ctx, border, "#9a7849a4", .95);
-    ctx.fillStyle = "#534b35";
-    ctx.font = '700 16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("당 첨  번 호", 0, -height + 38);
-    ctx.fillStyle = "#223427";
-    ctx.font = "bold 119px Georgia, serif";
-    ctx.fillText(String(number), 0, 19);
-    sparkle(ctx, -86, 15, 8, .78 * visible);
-    sparkle(ctx, 86, 15, 8, .78 * visible);
-    ctx.fillStyle = "#9e7e47";
-    ctx.fillRect(-16, height - 26, 32, 1);
+    line(p, border, "#9a7849a4", .95);
+    p.fillStyle = "#534b35";
+    p.font = '700 16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    p.textAlign = "center";
+    p.textBaseline = "middle";
+    p.fillText("당 첨  번 호", 0, -height + 38);
+    p.fillStyle = "#223427";
+    p.font = "bold 119px Georgia, serif";
+    p.fillText(String(number), 0, 19);
+    sparkle(p, -86, 15, 8, .78 * visible);
+    sparkle(p, 86, 15, 8, .78 * visible);
+    p.fillStyle = "#9e7e47";
+    p.fillRect(-16, height - 26, 32, 1);
   }
-  ctx.restore();
+  p.restore();
 }
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -680,8 +700,12 @@ const releaseAt = liftAt + 650;
 const revealAt = releaseAt + 640;
 const confettiDuration = 1080;
 const revealX = 373;
+const revealY = 180;
 const liftY = 143;
 const liftAngle = -.17;
+const flightDuration = 640;
+const flightWidth = 320;
+const flightHeight = 280;
 
 function shufflePositions() {
   const positions = shuffle([...slips]);
@@ -738,9 +762,10 @@ function paint(time = 0) {
   ctx.drawImage(backGlass.surface, 0, 0, W, H);
   const current = active;
   const target = current?.slip;
+  const drawing = current?.phase === "drawing";
   let pile = slips;
   if (current) pile = time < liftAt ? movingPile(current.placements, time) : current.remaining;
-  const rising = target && time >= liftAt && time < releaseAt ? risingSlip(target, time) : null;
+  const rising = drawing && time >= liftAt && time < releaseAt ? risingSlip(target, time) : null;
   for (const slip of pile) {
     foldedSlip(slip.x, slip.y, slip.width, slip.angle, slip.tint);
   }
@@ -751,22 +776,36 @@ function paint(time = 0) {
   if (rising && rising.y < 163) {
     foldedSlip(rising.x, rising.y, rising.width, rising.angle, rising.tint);
   }
-  if (current && time >= releaseAt) {
+  if (drawing && time >= releaseAt) {
     const progress = ease(segment(time, releaseAt, revealAt));
-    const y = mix(liftY, 180, progress) - Math.sin(progress * Math.PI) * 17;
-    const angle = mix(liftAngle, -.04, progress);
+    const y = mix(liftY, revealY, progress) - Math.sin(progress * Math.PI) * 17;
+    const angle = mix(liftAngle, 0, progress);
     if (progress < .19) {
       foldedSlip(revealX, y, target.width * (1 + progress * 1.4), angle, target.tint);
     }
     if (progress > .08) {
       ctx.globalAlpha = ease(segment(progress, .08, .19));
-      openSlip(revealX, y, segment(progress, .08, 1), current.number, angle);
+      openSlip(ctx, revealX, y, segment(progress, .08, 1), current.number, angle);
       ctx.globalAlpha = 1;
     }
-  } else if (!current && displayed !== null) {
-    openSlip(revealX, 180, 1, displayed, -.04);
+  } else if (current?.phase === "revealed") {
+    openSlip(ctx, revealX, revealY, 1, current.number, 0);
   }
-  if (current && !current.reduced) confetti(time, current.pieces);
+  if (current?.phase === "revealed" && !current.reduced) confetti(time, current.pieces);
+}
+
+function placeFlyingSlip(selection, progress) {
+  const art = canvas.getBoundingClientRect();
+  const destination = selection.slot.getBoundingClientRect();
+  const startScale = Math.min(art.width / W, art.height / H);
+  const endScale = Math.min((destination.width - 4) / 262, (destination.height - 4) / 218);
+  const startX = art.left + art.width / 2 + (revealX - W / 2) * startScale;
+  const startY = art.top + art.height / 2 + (revealY - H / 2) * startScale;
+  const x = mix(startX, destination.left + destination.width / 2, progress);
+  const y = mix(startY, destination.top + destination.height / 2, progress) - Math.sin(progress * Math.PI) * 24;
+  const scale = mix(startScale, endScale, progress);
+  flightCanvas.style.transform = `translate(${x - flightWidth / 2}px, ${y - flightHeight / 2}px) scale(${scale})`;
+  flightCanvas.style.opacity = String(1 - .24 * segment(progress, .83, 1));
 }
 
 function resize() {
@@ -848,19 +887,30 @@ function makeConfetti() {
   });
 }
 
+function revealDraw(selection) {
+  selection.phase = "revealed";
+  stage.classList.add("is-revealed");
+  jar.removeAttribute("aria-disabled");
+  jar.setAttribute("aria-label", "당첨 쪽지를 아래 번호 칸에 넣기");
+  instructions.textContent = "쪽지를 한 번 더 눌러 담으세요.";
+  $("announcement").textContent = `당첨 번호 ${selection.number}번. 한 번 더 누르면 아래 번호 칸에 들어갑니다.`;
+  chime(drawCount + 1 === TOTAL);
+}
+
 function finishDraw(selection) {
-  displayed = selection.number;
+  active = null;
   slips = selection.remaining;
-  const slot = slots[drawCount];
+  flightCanvas.hidden = true;
+  const {slot} = selection;
   slot.textContent = String(selection.number);
   slot.setAttribute("aria-label", `${drawCount + 1}번째 쪽지, ${selection.number}번`);
   slot.classList.add("filled");
   drawCount += 1;
   $("count").textContent = String(drawCount);
-  running = false;
   const finished = drawCount === TOTAL;
   jar.disabled = finished;
   jar.removeAttribute("aria-disabled");
+  jar.setAttribute("aria-label", drawLabel);
   instructions.textContent = finished ? "7개 모두 뽑았습니다" : drawPrompt;
   if (finished) {
     $("hint").classList.add("finished");
@@ -869,19 +919,56 @@ function finishDraw(selection) {
   $("announcement").textContent = finished
     ? `${selection.number}번. 쪽지 7개를 모두 뽑았습니다.`
     : `${drawCount}번째 쪽지에서 ${selection.number}번이 나왔습니다.`;
-  chime(finished);
+  paint();
+}
+
+function fileSlip(selection) {
+  selection.phase = "filing";
+  stage.classList.remove("is-revealed");
+  jar.setAttribute("aria-disabled", "true");
+  const destination = selection.slot.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const visibleBottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight);
+  if (destination.bottom > visibleBottom) {
+    selection.slot.scrollIntoView({behavior: selection.reduced ? "instant" : "smooth", block: "nearest"});
+  }
+  if (selection.reduced) {
+    finishDraw(selection);
+    return;
+  }
+  instructions.textContent = "뽑은 번호에 넣는 중…";
+  const pixelScale = Math.min(4, (devicePixelRatio || 1) * Math.max(1, canvas.getBoundingClientRect().width / W));
+  flightCanvas.width = Math.ceil(flightWidth * pixelScale);
+  flightCanvas.height = Math.ceil(flightHeight * pixelScale);
+  flightContext.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  openSlip(flightContext, flightWidth / 2, flightHeight / 2, 1, selection.number, 0);
+  placeFlyingSlip(selection, 0);
+  flightCanvas.hidden = false;
+  paint(selection.time);
+  selection.fileAt = performance.now();
+  if (!animationFrame) animationFrame = requestAnimationFrame(tick);
 }
 
 function tick(now) {
   animationFrame = 0;
   const selection = active;
   if (!selection) return;
+  if (selection.phase === "filing") {
+    const progress = segment(now, selection.fileAt, selection.fileAt + flightDuration);
+    if (progress === 1) {
+      finishDraw(selection);
+      return;
+    }
+    placeFlyingSlip(selection, ease(progress));
+    animationFrame = requestAnimationFrame(tick);
+    return;
+  }
   const elapsed = Math.max(0, now - selection.start);
   if (selection.reduced) {
     if (elapsed >= 95) {
-      active = null;
-      finishDraw(selection);
-      paint();
+      selection.time = revealAt;
+      revealDraw(selection);
+      paint(selection.time);
     } else {
       animationFrame = requestAnimationFrame(tick);
     }
@@ -900,39 +987,35 @@ function tick(now) {
     selection.unfolded = true;
     paperSound(.12, 1.19);
   }
-  if (elapsed >= revealAt && !selection.finished) {
-    selection.finished = true;
-    finishDraw(selection);
-  }
-  if (elapsed >= revealAt + confettiDuration) {
-    active = null;
-    paint();
-    return;
-  }
+  if (elapsed >= revealAt && selection.phase === "drawing") revealDraw(selection);
   paint(elapsed);
-  animationFrame = requestAnimationFrame(tick);
+  if (elapsed < revealAt + confettiDuration) animationFrame = requestAnimationFrame(tick);
 }
 
-function startDraw() {
-  if (running || drawCount >= TOTAL) return;
+function activateJar() {
+  if (active?.phase === "revealed") {
+    fileSlip(active);
+    return;
+  }
+  if (active || drawCount >= TOTAL) return;
   audioReady();
-  running = true;
   const reduced = slowMotion.matches;
   jar.setAttribute("aria-disabled", "true");
   instructions.textContent = reduced ? "쪽지를 꺼내는 중…" : "쪽지를 섞는 중…";
   $("announcement").textContent = "";
-  displayed = null;
   const placements = shufflePositions();
   const slip = placements[randomIndex(placements.length)].to;
   const remaining = placements.map(placement => placement.to)
     .filter(paper => paper !== slip)
     .sort((a, b) => a.y - b.y);
   active = {
+    phase: "drawing",
     start: performance.now(),
     time: 0,
     slip,
     placements,
     remaining,
+    slot: slots[drawCount],
     number: numbers[drawCount],
     pieces: makeConfetti(),
     reduced
@@ -941,12 +1024,14 @@ function startDraw() {
   if (!animationFrame) animationFrame = requestAnimationFrame(tick);
 }
 
-jar.addEventListener("click", startDraw);
+stage.addEventListener("click", event => {
+  if (event.target === jar || active?.phase === "revealed") activateJar();
+});
 document.addEventListener("keydown", event => {
   if (event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
   event.preventDefault();
-  startDraw();
+  activateJar();
 });
 
 $("sound").addEventListener("click", () => {
@@ -958,17 +1043,47 @@ $("sound").addEventListener("click", () => {
 });
 
 const fullscreen = $("fullscreen");
-if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+const page = document.documentElement;
+const enterFullscreen = page.requestFullscreen || page.webkitRequestFullscreen;
+const leaveFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+function syncFullscreenHeight() {
+  if (!fullscreenElement()) return;
+  const viewport = window.visualViewport;
+  const visualHeight = viewport && Math.abs(viewport.scale - 1) < .02 ? viewport.height : 0;
+  const height = Math.round(Math.max(window.innerHeight, page.clientHeight, visualHeight));
+  const value = `${height}px`;
+  if (page.style.getPropertyValue("--fullscreen-height") !== value) {
+    page.style.setProperty("--fullscreen-height", value);
+  }
+}
+
+function fullscreenChanged() {
+  const expanded = Boolean(fullscreenElement());
+  page.classList.toggle("is-fullscreen", expanded);
+  fullscreen.setAttribute("aria-pressed", String(expanded));
+  $("fullscreenText").textContent = expanded ? "전체 화면 종료" : "전체 화면";
+  if (expanded) {
+    window.scrollTo(0, 0);
+    syncFullscreenHeight();
+    // WebKit can update the fullscreen viewport after the fullscreenchange event.
+    requestAnimationFrame(syncFullscreenHeight);
+    setTimeout(syncFullscreenHeight, 300);
+  } else {
+    page.style.removeProperty("--fullscreen-height");
+  }
+}
+
+if ((document.fullscreenEnabled || document.webkitFullscreenEnabled) && enterFullscreen && leaveFullscreen) {
   fullscreen.hidden = false;
   fullscreen.addEventListener("click", () => {
-    const operation = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    operation.catch(() => {});
+    const operation = fullscreenElement() ? leaveFullscreen.call(document) : enterFullscreen.call(page);
+    Promise.resolve(operation).catch(() => {});
   });
-  document.addEventListener("fullscreenchange", () => {
-    const expanded = Boolean(document.fullscreenElement);
-    fullscreen.setAttribute("aria-pressed", String(expanded));
-    $("fullscreenText").textContent = expanded ? "전체 화면 종료" : "전체 화면";
-  });
+  document.addEventListener(document.fullscreenEnabled ? "fullscreenchange" : "webkitfullscreenchange", fullscreenChanged);
+  window.addEventListener("resize", syncFullscreenHeight);
+  window.visualViewport?.addEventListener("resize", syncFullscreenHeight);
 }
 
 resize();
