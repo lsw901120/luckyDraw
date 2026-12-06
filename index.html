@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1511">
+<title>행운의 쪽지 뽑기</title>
+<style>
+:root {
+  color-scheme: dark;
+  --background: #0b1511;
+  --ivory: #f6efd9;
+  --muted: #b0b6a6;
+  --edge: rgba(205, 180, 117, .22);
+  --unit: clamp(.63px, min(.069444vw, .111111vh), 2px);
+  --sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+}
+:root:fullscreen { --unit: clamp(.63px, min(.074vw, .119vh), 2.2px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 280px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 58% -30%, #294435 0, transparent 63%), var(--background);
+  color: var(--ivory);
+  font-family: var(--sans);
+}
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible {
+  outline: 2px solid #ffe2a5;
+  outline-offset: 5px;
+}
+[hidden] { display: none !important; }
+.experience { width: 100%; margin-block: auto; padding-block: clamp(8px, 1.6vh, 20px); }
+.frame { width: min(calc(1280 * var(--unit)), calc(100% - clamp(44px, 7vw, 144px))); margin-inline: auto; }
+.top {
+  height: clamp(52px, calc(82 * var(--unit)), 176px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #efd49a;
+  font-family: var(--serif);
+  font-size: clamp(.76rem, calc(14 * var(--unit)), 1.8rem);
+  font-weight: 700;
+  letter-spacing: .23em;
+  white-space: nowrap;
+}
+.star {
+  display: inline-block;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+}
+.toolbar { display: flex; gap: 8px; }
+.tool {
+  min-height: max(37px, calc(39 * var(--unit)));
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(213, 196, 153, .17);
+  border-radius: 7px;
+  background: rgba(246, 235, 200, .035);
+  color: #d4d6c9;
+  font-size: clamp(.77rem, calc(14 * var(--unit)), 1.55rem);
+  white-space: nowrap;
+}
+.tool:hover { border-color: #a48652; color: #ffe3a9; }
+.icon { position: relative; display: inline-block; width: 16px; height: 16px; flex: none; }
+.icon-screen {
+  border: 1px solid currentColor;
+  clip-path: polygon(0 0, 38% 0, 38% 27%, 62% 27%, 62% 0, 100% 0, 100% 38%, 73% 38%, 73% 62%, 100% 62%, 100% 100%, 62% 100%, 62% 73%, 38% 73%, 38% 100%, 0 100%, 0 62%, 27% 62%, 27% 38%, 0 38%);
+}
+.icon-sound::before {
+  content: "";
+  position: absolute;
+  inset: 2px 7px 2px 0;
+  background: currentColor;
+  clip-path: polygon(0 31%, 40% 31%, 100% 0, 100% 100%, 40% 69%, 0 69%);
+}
+.icon-sound::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 10px;
+  left: 5px;
+  top: 3px;
+  border: 1.5px solid transparent;
+  border-right-color: currentColor;
+  border-radius: 50%;
+}
+.tool[aria-pressed="false"] .icon-sound::after {
+  width: 8px;
+  height: 1px;
+  top: 8px;
+  left: 9px;
+  border: 0;
+  border-radius: 0;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+  grid-template-rows: 1.14fr 1fr;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: max(332px, calc(585 * var(--unit)));
+  border: 1px solid #415040;
+  border-radius: 19px;
+  background: radial-gradient(ellipse at 76% 46%, #345641 0, #1c382c 33%, #10261e 61%, #0d1c17 100%);
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 11px;
+  border: 1px solid rgba(220, 192, 127, .13);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.copy, .controls { position: relative; z-index: 2; margin-left: max(25px, calc(74 * var(--unit))); pointer-events: none; }
+.copy { grid-column: 1; grid-row: 1; align-self: end; }
+.copy h1 {
+  margin: calc(15 * var(--unit)) 0 calc(20 * var(--unit));
+  font-size: clamp(2.55rem, calc(79 * var(--unit)), 10rem);
+  line-height: 1.04;
+  letter-spacing: -.084em;
+  font-weight: 800;
+  text-shadow: 0 5px 27px #12241c;
+  word-break: keep-all;
+}
+.copy h1 span { display: block; color: #f0d19a; }
+.title-mark { color: #d9b273; display: flex; align-items: center; gap: 10px; }
+.title-mark .star { width: 16px; height: 16px; }
+.title-mark::after {
+  content: "";
+  width: 63px;
+  height: 1px;
+  background: linear-gradient(90deg, #ba9153, transparent);
+}
+.copy p { margin: 0; line-height: 1.55; font-size: clamp(1rem, calc(18 * var(--unit)), 2.1rem); color: #ccd1c0; word-break: keep-all; }
+.controls { grid-column: 1; grid-row: 2; align-self: start; padding-top: calc(30 * var(--unit)); }
+.draw {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: min(calc(250 * var(--unit)), 100%);
+  min-height: max(46px, calc(61 * var(--unit)));
+  border: 1px solid #e9c98a;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #f8dda0, #e7bc75 58%, #d4a25c);
+  color: #202718;
+  box-shadow: 0 6px 24px #07100b9c, inset 0 1px 0 #fff5d69c;
+  font-size: clamp(1rem, calc(19 * var(--unit)), 2.3rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  pointer-events: auto;
+  transition: filter .2s, transform .2s;
+}
+.draw:not(:disabled):hover { filter: brightness(1.09); transform: translateY(-2px); }
+.draw:not(:disabled):active { transform: translateY(1px); }
+.draw:disabled { background: linear-gradient(145deg, #d2b884, #aa884f); border-color: #bea26b; }
+.draw .star { width: 16px; height: 16px; }
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  margin: 13px 0 0;
+  color: #a8b29f;
+  font-size: clamp(.77rem, calc(14 * var(--unit)), 1.6rem);
+  letter-spacing: .012em;
+}
+kbd {
+  min-width: 52px;
+  border: 1px solid #516050;
+  border-radius: 4px;
+  padding: 2px 6px;
+  text-align: center;
+  font: 600 .67rem system-ui, sans-serif;
+  color: #c9cfbf;
+  box-shadow: 0 1px 0 #516050;
+}
+.visual {
+  position: relative;
+  display: grid;
+  align-items: end;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+}
+.art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: min(112%, calc(795 * var(--unit)));
+  height: auto;
+  max-height: 111%;
+  object-fit: contain;
+  aspect-ratio: 720 / 535;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.jar-hit {
+  position: absolute;
+  z-index: 1;
+  top: 26%;
+  bottom: 12%;
+  left: 19%;
+  right: 20%;
+  width: 61%;
+  border: 0;
+  border-radius: 28% 28% 23% 23%;
+  background: transparent;
+  touch-action: manipulation;
+}
+.jar-hit:focus-visible { outline-offset: -3px; }
+.results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: max(12px, calc(17 * var(--unit))) max(18px, calc(29 * var(--unit)));
+  margin-top: max(10px, calc(17 * var(--unit)));
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #17251d;
+}
+.result-label { flex: 0 0 auto; }
+.result-label h2 { margin: 0 0 4px; color: #e8dfc7; font-size: clamp(.91rem, calc(16 * var(--unit)), 2rem); letter-spacing: -.025em; }
+.count { color: #cbb27e; font-family: var(--serif); font-size: clamp(.9rem, calc(15 * var(--unit)), 1.9rem); letter-spacing: .09em; font-variant-numeric: tabular-nums; }
+.slots { display: grid; grid-template-columns: repeat(7, minmax(32px, calc(64 * var(--unit)))); gap: max(5px, calc(14 * var(--unit))); margin: 0; padding: 0; list-style: none; }
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: max(37px, calc(49 * var(--unit)));
+  border: 1px solid #526050;
+  border-radius: 6px;
+  background: #1e2e24;
+  color: #9daa95;
+  font: 400 .94rem/1 var(--serif);
+}
+.slot.filled {
+  color: #18271c;
+  border-color: #ead2a4;
+  background: linear-gradient(150deg, #f6e6bd, #dabb83);
+  font-size: clamp(1.4rem, calc(27 * var(--unit)), 3.3rem);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 3px #483f2513, 0 4px 10px #08110c76;
+  animation: stamp .38s ease-out both;
+}
+@keyframes stamp {
+  from { transform: translateY(4px) scale(.86); opacity: .45; }
+  to { transform: none; opacity: 1; }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 920px) {
+  .frame { width: calc(100% - 52px); }
+  .copy h1 { font-size: clamp(2.55rem, 6.3vw, 4rem); }
+  .art { width: 122%; }
+}
+@media (max-width: 660px) {
+  .experience { margin-block: 0; padding-block: 0 12px; }
+  :root:fullscreen .experience { margin-block: auto; padding-block: 12px; }
+  .frame { width: calc(100% - 26px); }
+  .top { min-height: 60px; height: auto; gap: 9px; }
+  .brand { gap: 6px; font-size: .69rem; letter-spacing: .13em; }
+  .brand .star { width: 15px; height: 15px; }
+  .toolbar { gap: 5px; }
+  .tool { min-height: 35px; padding: 0 7px; font-size: .73rem; gap: 4px; }
+  .tool .icon { scale: .84; }
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    min-height: 0;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 59%, #335442, #12271e 62%, #0e1d17);
+  }
+  .copy, .controls { margin-left: 0; }
+  .copy { padding: 28px 10px 0; }
+  .copy h1 { margin: 8px 0 9px; font-size: clamp(2rem, 7.8vw, 3rem); letter-spacing: -.067em; }
+  .copy h1 span { display: inline; }
+  .copy p { font-size: .91rem; }
+  .title-mark { justify-content: center; }
+  .title-mark .star { width: 12px; height: 12px; }
+  .title-mark::after { content: none; }
+  .visual { grid-area: 2 / 1; width: 100%; aspect-ratio: 720 / 500; max-height: 355px; }
+  .art { width: min(106%, 540px); max-height: 114%; }
+  .jar-hit { top: 26%; }
+  .controls { grid-area: 3 / 1; padding: 0 15px 21px; }
+  .draw { width: min(250px, 100%); min-height: 50px; }
+  .hint { margin: 7px 0 0; justify-content: center; }
+  .results { flex-wrap: wrap; gap: 10px; padding: 11px 12px 13px; margin-top: 9px; }
+  .result-label { display: flex; justify-content: space-between; align-items: baseline; width: 100%; }
+  .result-label h2 { font-size: .91rem; margin: 0; }
+  .slots { width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .slot { height: 37px; }
+}
+@media (pointer: coarse) { .hint:not(.finished) { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="experience">
+<header class="top frame">
+  <div class="brand"><span class="star" aria-hidden="true"></span> LUCKY DRAW</div>
+  <div class="toolbar">
+    <button class="tool" id="sound" type="button" aria-label="효과음" aria-pressed="true">
+      <span class="icon icon-sound" aria-hidden="true"></span><span id="soundText" aria-hidden="true">소리 켜짐</span>
+    </button>
+    <button class="tool" id="fullscreen" type="button" aria-label="전체 화면" aria-pressed="false" hidden>
+      <span class="icon icon-screen" aria-hidden="true"></span><span id="fullscreenText" aria-hidden="true">전체 화면</span>
+    </button>
+  </div>
+</header>
+<main class="frame">
+  <section class="stage" aria-labelledby="title">
+    <div class="copy">
+      <div class="title-mark" aria-hidden="true"><span class="star"></span></div>
+      <h1 id="title">행운의 <span>쪽지 뽑기</span></h1>
+      <p id="instructions">유리통에서 쪽지를 하나씩 뽑아 보세요.</p>
+    </div>
+    <div class="visual">
+      <canvas class="art" id="scene" width="720" height="535" aria-hidden="true"></canvas>
+      <button class="jar-hit" id="jar" type="button" aria-label="유리통에서 쪽지 뽑기" tabindex="-1"></button>
+    </div>
+    <div class="controls">
+      <button class="draw" id="draw" type="button" aria-describedby="instructions">
+        <span class="star" aria-hidden="true"></span><span id="drawText">쪽지 뽑기</span>
+      </button>
+      <p class="hint" id="hint"><kbd>Space</kbd><span class="key-caption">키로도 뽑을 수 있어요</span></p>
+    </div>
+  </section>
+  <section class="results" aria-labelledby="results-title">
+    <div class="result-label">
+      <h2 id="results-title">뽑은 번호</h2>
+      <div class="count"><span id="count">0</span> / 7</div>
+    </div>
+    <ol class="slots" id="slots" role="list"></ol>
+  </section>
+  <div class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("scene");
+const ctx = canvas.getContext("2d");
+const W = 720;
+const H = 535;
+const TOTAL = 7;
+const slowMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const slots = Array.from({length: TOTAL}, (_, index) => {
+  const slot = document.createElement("li");
+  slot.className = "slot";
+  slot.setAttribute("aria-label", `${index + 1}번째 쪽지 대기 중`);
+  slot.textContent = "–";
+  $("slots").append(slot);
+  return slot;
+});
+
+function randomIndex(limit) {
+  if (!globalThis.crypto?.getRandomValues) return Math.floor(Math.random() * limit);
+  const word = new Uint32Array(1);
+  const max = 0x100000000 - (0x100000000 % limit);
+  do {
+    crypto.getRandomValues(word);
+  } while (word[0] >= max);
+  return word[0] % limit;
+}
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = randomIndex(i + 1);
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function shuffledNumbers(previousOrder) {
+  let numbers;
+  do {
+    numbers = shuffle(Array.from({length: TOTAL}, (_, index) => index + 1));
+  } while (numbers.join("") === previousOrder);
+  return numbers;
+}
+
+let previousOrder;
+try {
+  previousOrder = history.state?.luckyDrawOrder || sessionStorage.getItem("luckyDrawOrder");
+} catch {
+  // The draw still works in browsers that disable storage for local files.
+}
+const numbers = shuffledNumbers(previousOrder);
+try {
+  history.replaceState({luckyDrawOrder: numbers.join("")}, "");
+} catch {
+  try { sessionStorage.setItem("luckyDrawOrder", numbers.join("")); } catch {}
+}
+
+let soundOn = true;
+let audio;
+let rustle;
+let drawCount = 0;
+let running = false;
+let active = null;
+let displayed = null;
+let animationFrame = 0;
+const paperPositions = [
+  {x: 431, y: 390, width: 81, angle: -.36, tint: 2},
+  {x: 298, y: 383, width: 91, angle: .32, tint: 0},
+  {x: 365, y: 371, width: 90, angle: -.22, tint: 1},
+  {x: 454, y: 410, width: 87, angle: .22, tint: 1},
+  {x: 255, y: 415, width: 81, angle: -.28, tint: 1},
+  {x: 344, y: 424, width: 93, angle: .17, tint: 2},
+  {x: 394, y: 408, width: 85, angle: -.28, tint: 0}
+];
+let slips = paperPositions.sort((a, b) => a.y - b.y);
+
+function artSurface() {
+  const surface = document.createElement("canvas");
+  surface.width = W * 2;
+  surface.height = H * 2;
+  const painter = surface.getContext("2d");
+  painter.scale(2, 2);
+  return {surface, painter};
+}
+
+function linear(p, x1, y1, x2, y2, stops) {
+  const gradient = p.createLinearGradient(x1, y1, x2, y2);
+  stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
+  return gradient;
+}
+function radial(p, x, y, radius, stops) {
+  const gradient = p.createRadialGradient(x, y, 0, x, y, radius);
+  stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
+  return gradient;
+}
+function oval(p, x, y, rx, ry, color, stroke, width = 1) {
+  p.beginPath();
+  p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (color) { p.fillStyle = color; p.fill(); }
+  if (stroke) { p.strokeStyle = stroke; p.lineWidth = width; p.stroke(); }
+}
+function fillPath(p, path, color) {
+  p.fillStyle = color;
+  p.fill(path);
+}
+function line(p, path, color, width = 1) {
+  p.strokeStyle = color;
+  p.lineWidth = width;
+  p.lineCap = "round";
+  p.lineJoin = "round";
+  p.stroke(path);
+}
+function sparkle(p, x, y, size, alpha) {
+  p.save();
+  p.translate(x, y);
+  p.globalAlpha = alpha;
+  p.fillStyle = "#ffe1a3";
+  p.beginPath();
+  p.moveTo(0, -size);
+  p.quadraticCurveTo(1.1, -1.1, size * .70, 0);
+  p.quadraticCurveTo(1.1, 1.1, 0, size);
+  p.quadraticCurveTo(-1.1, 1.1, -size * .7, 0);
+  p.quadraticCurveTo(-1.1, -1.1, 0, -size);
+  p.fill();
+  p.restore();
+}
+
+const jarBody = new Path2D("M 228 150 C 228 183 213 188 198 204 C 173 228 165 257 164 298 L 159 392 C 157 418 174 440 205 448 C 267 465 447 466 513 447 C 543 438 559 419 557 391 L 552 290 C 550 252 542 226 517 204 C 500 188 485 182 485 150");
+const backGlass = artSurface();
+const frontGlass = artSurface();
+
+function renderBackdrop(p) {
+  p.save();
+  p.translate(367, 273);
+  p.scale(1.26, .98);
+  p.fillStyle = radial(p, 0, 0, 280, [[0, "#c7b6702a"], [.38, "#a4b1761e"], [.72, "#6d947419"], [1, "#6d947400"]]);
+  p.fillRect(-285, -285, 570, 570);
+  p.restore();
+
+  p.save();
+  p.translate(355, 478);
+  p.scale(1, .205);
+  p.fillStyle = radial(p, 0, 0, 285, [[0, "#020806e0"], [.53, "#06100dc8"], [1, "#07161000"]]);
+  p.fillRect(-288, -288, 576, 576);
+  p.restore();
+
+  for (const [x, y, size, opacity] of [[167,124,11,.65],[582,154,8,.72],[126,283,5,.45],[591,317,5,.55],[537,87,4,.63],[204,81,3,.48],[624,231,3,.49]]) {
+    sparkle(p, x, y, size, opacity);
+  }
+  for (let i = 0; i < 48; i++) {
+    const x = 108 + ((i * 191.31) % 536);
+    const y = 77 + ((i * 93.71) % 368);
+    if (x > 199 && x < 514 && y > 162 && y < 450) continue;
+    oval(p, x, y, .65 + (i % 4) * .22, .65 + (i % 4) * .22, i % 4 === 0 ? "#f7d99574" : "#c9c59b38");
+  }
+
+  const pedestal = new Path2D("M 100 459 L 100 478 C 100 500 213 514 357 514 C 499 514 614 500 614 478 L 614 459 Z");
+  fillPath(p, pedestal, linear(p, 99, 0, 615, 0, [[0,"#2f3223"],[.1,"#5d5335"],[.22,"#45432e"],[.45,"#292e21"],[.72,"#1c251b"],[.91,"#293528"],[1,"#131f18"]]));
+  p.save();
+  p.clip(pedestal);
+  for (let i = -27; i <= 27; i++) {
+    const angle = i * Math.PI / 55;
+    const x = 357 + 254 * Math.sin(angle);
+    const y = 474 + 31 * Math.cos(angle);
+    line(p, new Path2D(`M ${x} ${y - 18} v 22`), i % 4 === 0 ? "#b2975e28" : "#a08c5738", 1.3);
+  }
+  p.restore();
+  line(p, new Path2D("M 101 479 C 110 499 226 514 357 514 C 492 514 604 500 613 479"), "#a38a4f55", 1.4);
+  oval(p, 357, 458, 257, 44, linear(p, 127, 412, 546, 512, [[0,"#545a3d"],[.38,"#53573c"],[.56,"#343f2e"],[1,"#252f24"]]), "#ad965e", 1.6);
+  oval(p, 357, 452, 213, 27, "#101c1599");
+  line(p, new Path2D("M 106 465 C 133 486 229 502 357 502 C 485 502 581 487 608 466"), linear(p, 112, 0, 608, 0, [[0,"#efd48d46"],[.23,"#f5d28a9c"],[.48,"#e1b77365"],[.81,"#b8965e37"],[1,"#fee9b234"]]), 1.6);
+}
+
+function renderBackGlass(p) {
+  fillPath(p, jarBody, linear(p, 156, 0, 557, 0, [
+    [0,"#b0d2ac82"],[.04,"#82a58e6e"],[.12,"#334c39a0"],[.32,"#434e35a0"],
+    [.48,"#425b42a8"],[.74,"#43745d65"],[.9,"#6998816f"],[.98,"#bce4c487"],[1,"#b8e9d36b"]
+  ]));
+  p.save();
+  p.clip(jarBody);
+  p.fillStyle = linear(p, 0, 144, 0, 461, [[0,"#0b1b16b0"],[.27,"#3e614541"],[.54,"#34473300"],[.8,"#10271e45"],[1,"#1e271ad0"]]);
+  p.fillRect(151, 146, 416, 320);
+  oval(p, 358, 420, 197, 42, linear(p, 210, 422, 520, 456, [[0,"#526748"],[.28,"#66684b"],[.56,"#424f39"],[1,"#2f523d"]]), "#d2ceac40", 4);
+  oval(p, 360, 421, 175, 25, "#1d3223a4", "#eddfb125", 1.5);
+  line(p, new Path2D("M 198 225 C 262 197 446 196 523 225"), "#c8d9b327", 1.1);
+  line(p, new Path2D("M 187 260 C 246 229 475 230 534 260"), "#dce2bd14");
+  p.restore();
+  oval(p, 356.5, 155, 128, 32, linear(p, 233, 117, 476, 183, [[0,"#53644d"],[.3,"#182820"],[.51,"#192e24"],[.83,"#2e523e"],[1,"#658270"]]), "#d8e5bd70", 4);
+  oval(p, 356.5, 151, 124, 26, linear(p, 0, 129, 0, 178, [[0,"#0c1d16"],[.66,"#253d2d"],[1,"#3f5945"]]), "#abc9a85e", 2.1);
+  line(p, new Path2D("M 227 152 C 231 113 481 111 488 151"), linear(p, 224, 0, 490, 0, [[0,"#d4efc9b0"],[.21,"#f1dc9e"],[.5,"#91b0915c"],[.81,"#a4c8a59d"],[1,"#d3f2c9"]]), 3);
+  line(p, new Path2D("M 237 147 C 257 126 317 125 356 125 C 400 125 463 130 479 147"), "#dfecd078", 1.15);
+}
+
+function renderFrontGlass(p) {
+  fillPath(p, jarBody, linear(p, 157, 0, 557, 0, [[0,"#ddf9d18c"],[.025,"#aed1b386"],[.063,"#a6c7a038"],[.17,"#a7d3ac09"],[.45,"#d5d7ac06"],[.75,"#b2f5d109"],[.9,"#b4f4d132"],[.971,"#b8edd77a"],[1,"#cef6d86b"]]));
+  p.save();
+  p.clip(jarBody);
+  fillPath(p, new Path2D("M 239 168 C 237 198 181 223 178 278 L 174 390 Q 174 424 209 437 L 234 444 Q 206 427 208 387 L 208 288 C 208 239 237 220 247 185 Z"), linear(p, 165, 0, 246, 0, [[0,"#d7eac68c"],[.25,"#f8efbb55"],[.42,"#fff5cd33"],[.64,"#c1ead115"],[1,"#c1ead100"]]));
+  fillPath(p, new Path2D("M 483 166 Q 479 187 520 226 C 540 247 544 275 545 303 L 553 389 Q 555 421 528 436 L 502 443 Q 533 417 530 389 L 525 299 C 523 253 511 240 492 218 Q 473 198 473 177 Z"), linear(p, 476, 0, 554, 0, [[0,"#c5ffe400"],[.42,"#b7f4d448"],[.63,"#b0e8ca1a"],[.83,"#ccffe17d"],[1,"#d8ffdbdb"]]));
+  line(p, new Path2D("M 221 206 C 197 227 181 247 180 278 L 176 337"), linear(p, 0, 205, 0, 340, [[0,"#f1f7cb28"],[.29,"#f7f9ceca"],[.72,"#faffd2a0"],[1,"#d6e6b718"]]), 3.3);
+  line(p, new Path2D("M 205 230 C 192 247 187 259 187 279 L 184 338"), "#fff9d33d", 1.5);
+  line(p, new Path2D("M 517 224 Q 539 248 540 302 L 544 369"), linear(p, 0, 221, 0, 370, [[0,"#a4f9cf17"],[.33,"#c3ffe0b5"],[.82,"#ddffdf72"],[1,"#ddffdf0f"]]), 2.3);
+  line(p, new Path2D("M 169 393 C 177 420 210 425 240 430 C 312 444 455 440 507 428 C 529 423 548 412 553 397"), "#c3dfb74d", 1.4);
+  line(p, new Path2D("M 173 415 C 195 438 253 447 354 448 C 456 450 522 439 544 416"), linear(p, 173, 0, 544, 0, [[0,"#d6ead4a1"],[.2,"#eadcab89"],[.44,"#91b19a81"],[.66,"#9cc4b46e"],[.84,"#bbf3cfae"],[1,"#d6f7d19c"]]), 3);
+  line(p, new Path2D("M 186 431 C 222 454 322 454 361 454 C 464 454 519 445 539 430"), "#14291ca0", 2.2);
+  line(p, new Path2D("M 205 445 C 276 467 466 464 521 443"), "#e0f7c695", 2.1);
+  p.restore();
+  line(p, jarBody, linear(p, 161, 175, 555, 423, [[0,"#d0e5b6c5"],[.25,"#e8e8c698"],[.52,"#c4d1a975"],[.85,"#ddf8d1cd"],[1,"#acc8a47c"]]), 1.8);
+  fillPath(p, new Path2D("M 227 154 C 244 183 459 193 487 154 L 487 170 C 475 200 246 197 227 166 Z"), linear(p, 0, 150, 0, 194, [[0,"#ecf2b929"],[.39,"#cbf5cf7f"],[.79,"#a4bd9863"],[1,"#c8e3bd08"]]));
+  line(p, new Path2D("M 227 155 C 248 189 466 188 487 155"), linear(p, 226, 0, 489, 0, [[0,"#e8f5cccf"],[.21,"#ffedbb"],[.49,"#d2dec48f"],[.8,"#dbeed0b2"],[1,"#f0ffe3"]]), 3.1);
+  line(p, new Path2D("M 228 167 C 250 198 468 199 486 166"), "#e5efd083", 2.3);
+  line(p, new Path2D("M 225 160 C 252 196 462 194 488 159"), "#a6c7a47b", 1);
+  sparkle(p, 245, 172, 8, .48);
+  sparkle(p, 535, 260, 10, .73);
+}
+
+renderBackdrop(backGlass.painter);
+renderBackGlass(backGlass.painter);
+renderFrontGlass(frontGlass.painter);
+
+const paperTexture = document.createElement("canvas");
+paperTexture.width = paperTexture.height = 128;
+const grain = paperTexture.getContext("2d");
+for (let i = 0; i < 3100; i++) {
+  const x = ((i * 143.37) % 128);
+  const y = ((Math.sin(i * 46.762) + 1) * 64);
+  grain.fillStyle = i % 3 ? "#5a42122b" : "#fff9d59c";
+  grain.fillRect(x, y, .56 + (i % 5) * .15, i % 11 === 0 ? .4 : .78);
+}
+const grainPattern = ctx.createPattern(paperTexture, "repeat");
+const tints = [
+  ["#f9eac0", "#d4b378", "#957345"],
+  ["#f4dfae", "#ccaa73", "#866742"],
+  ["#ecdaa9", "#b59a65", "#795a3a"]
+];
+
+function foldedSlip(x, y, width, angle, tint) {
+  const [light, mid, edge] = tints[tint];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(width / 90, width / 90);
+  oval(ctx, 4, 16, 44, 14, "#14201855");
+  fillPath(ctx, new Path2D("M -46 -11 L -42 -17 L 37 -15 L 47 11 L 42 16 L -44 17 L -48 4 Z"), edge);
+  const top = new Path2D("M -43 -15 Q -14 -20 10 -17 L 38 -16 L 46 10 L 14 10 L -46 13 Z");
+  fillPath(ctx, top, linear(ctx, -44, -24, 39, 14, [[0,light],[.56,light],[1,mid]]));
+  ctx.save();
+  ctx.clip(top);
+  ctx.globalAlpha = .67;
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(-50, -24, 104, 44);
+  ctx.restore();
+  fillPath(ctx, new Path2D("M -44 7 Q -13 -1 10 -5 L 39 -15 L 46 10 Q 13 8 -45 13 Z"), linear(ctx, 0, -12, 4, 14, [[0,mid],[.9,light],[1,mid]]));
+  line(ctx, new Path2D("M -43 7 Q -11 1 11 -5 L 37 -14"), "#72542b5e", .8);
+  line(ctx, new Path2D("M -45 13 L 13 11 L 45 11"), "#fff4cbad", 1.1);
+  line(ctx, new Path2D("M -42 -14 Q -13 -19 14 -17 L 37 -15"), "#fff5d3bf", .93);
+  ctx.restore();
+}
+
+function openSlip(x, y, progress, number, angle) {
+  const open = Math.sin(progress * Math.PI / 2);
+  const scale = .64 + open * .36;
+  const left = Math.max(3, 67 * Math.sin(Math.PI * ease(segment(progress, 0, .72)) / 2));
+  const right = Math.max(3, 67 * Math.sin(Math.PI * ease(segment(progress, .2, 1)) / 2));
+  const height = 32 + 77 * open;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ctx.shadowColor = "#07120abf";
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 12;
+  const whole = new Path2D(`M ${-63-left} ${-height+7*(1-open)} L -63 ${-height} L 63 ${-height} L ${63+right} ${-height-7*(1-open)} L ${64+right} ${height-7*(1-open)} L 63 ${height} L -63 ${height} L ${-64-left} ${height+7*(1-open)} Z`);
+  fillPath(ctx, whole, "#d1b27c");
+  ctx.shadowColor = "transparent";
+  const leftPanel = new Path2D(`M ${-63-left} ${-height+7*(1-open)} L -63 ${-height} L -63 ${height} L ${-64-left} ${height+7*(1-open)} Z`);
+  fillPath(ctx, leftPanel, linear(ctx, -64-left, 0, -62, 0, [[0,"#f3e1b7"],[.75,"#faeac6"],[1,"#dcc292"]]));
+  const centerPanel = new Path2D(`M -63 ${-height} H 63 V ${height} H -63 Z`);
+  fillPath(ctx, centerPanel, linear(ctx, -63, -height, 63, height, [[0,"#f6e7c5"],[.5,"#fff1d3"],[1,"#f3e1b6"]]));
+  const rightPanel = new Path2D(`M 63 ${-height} L ${63+right} ${-height-7*(1-open)} L ${64+right} ${height-7*(1-open)} L 63 ${height} Z`);
+  fillPath(ctx, rightPanel, linear(ctx, 63, 0, 64+right, 0, [[0,"#d8bb84"],[.46,"#f0ddb0"],[1,"#e4ca97"]]));
+  ctx.save();
+  ctx.clip(whole);
+  ctx.fillStyle = grainPattern;
+  ctx.globalAlpha = .51;
+  ctx.fillRect(-136, -118, 272, 236);
+  ctx.restore();
+  line(ctx, whole, "#ffefc7", 1.15);
+  const visible = ease(segment(progress, .64, .98));
+  if (visible > 0) {
+    ctx.globalAlpha = visible;
+    const border = new Path2D();
+    border.roundRect(-114, -height + 14, 228, 2 * height - 28, 4);
+    line(ctx, border, "#9a7849a4", .95);
+    ctx.fillStyle = "#534b35";
+    ctx.font = '700 16px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("당 첨  번 호", 0, -height + 38);
+    ctx.fillStyle = "#223427";
+    ctx.font = "bold 119px Georgia, serif";
+    ctx.fillText(String(number), 0, 19);
+    sparkle(ctx, -86, 15, 8, .78 * visible);
+    sparkle(ctx, 86, 15, 8, .78 * visible);
+    ctx.fillStyle = "#9e7e47";
+    ctx.fillRect(-16, height - 26, 32, 1);
+  }
+  ctx.restore();
+}
+
+const clamp = value => Math.max(0, Math.min(1, value));
+const mix = (a, b, progress) => a + (b - a) * progress;
+const ease = progress => progress * progress * (3 - 2 * progress);
+const segment = (time, start, end) => clamp((time - start) / (end - start));
+const shuffleAt = 65;
+const liftAt = shuffleAt + 1800;
+const releaseAt = liftAt + 650;
+const revealAt = releaseAt + 640;
+const confettiDuration = 1080;
+const revealX = 373;
+const liftY = 143;
+const liftAngle = -.17;
+
+function shufflePositions() {
+  const positions = shuffle([...slips]);
+  return slips.map((from, index) => {
+    const {x, y, angle} = positions[index];
+    return {from, to: {...from, x, y, angle}};
+  });
+}
+
+function movingPile(placements, time) {
+  const progress = segment(time, shuffleAt, liftAt);
+  const travel = ease(progress);
+  const arc = Math.sin(progress * Math.PI) ** 1.5;
+  return placements.map(({from, to}, index) => {
+    const phase = progress * Math.PI * 3.6 + index * 1.36;
+    return {
+      ...from,
+      x: mix(from.x, to.x, travel) + Math.sin(phase) * 43 * arc,
+      y: mix(from.y, to.y, travel) - (32 + (1 + Math.cos(phase)) * 24) * arc,
+      angle: mix(from.angle, to.angle, travel) + Math.sin(phase + .6) * .42 * arc
+    };
+  }).sort((a, b) => a.y - b.y);
+}
+
+function risingSlip(slip, time) {
+  const progress = ease(segment(time, liftAt, releaseAt));
+  return {
+    ...slip,
+    x: mix(slip.x, revealX, progress),
+    y: mix(slip.y, liftY, progress),
+    angle: mix(slip.angle, liftAngle, progress) + Math.sin(progress * Math.PI) * .10
+  };
+}
+
+function confetti(time, pieces) {
+  const progress = segment(time, revealAt - 30, revealAt + confettiDuration);
+  if (!pieces || !progress || progress >= 1) return;
+  const seconds = progress * confettiDuration / 1000;
+  for (const piece of pieces) {
+    const x = piece.x + piece.dx * seconds * (1 - seconds * .14);
+    const y = piece.y + piece.dy * seconds + 155 * seconds * seconds;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(piece.angle + seconds * piece.spin);
+    ctx.globalAlpha = piece.alpha * ease(segment(progress, 0, .09)) * (1 - ease(segment(progress, .44, 1)));
+    ctx.fillStyle = piece.color;
+    ctx.fillRect(-piece.size / 2, -2, piece.size, 4 * Math.cos(piece.angle + seconds * 6));
+    ctx.restore();
+  }
+}
+
+function paint(time = 0) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(backGlass.surface, 0, 0, W, H);
+  const current = active;
+  const target = current?.slip;
+  let pile = slips;
+  if (current) pile = time < liftAt ? movingPile(current.placements, time) : current.remaining;
+  const rising = target && time >= liftAt && time < releaseAt ? risingSlip(target, time) : null;
+  for (const slip of pile) {
+    foldedSlip(slip.x, slip.y, slip.width, slip.angle, slip.tint);
+  }
+  if (rising && rising.y >= 163) {
+    foldedSlip(rising.x, rising.y, rising.width, rising.angle, rising.tint);
+  }
+  ctx.drawImage(frontGlass.surface, 0, 0, W, H);
+  if (rising && rising.y < 163) {
+    foldedSlip(rising.x, rising.y, rising.width, rising.angle, rising.tint);
+  }
+  if (current && time >= releaseAt) {
+    const progress = ease(segment(time, releaseAt, revealAt));
+    const y = mix(liftY, 180, progress) - Math.sin(progress * Math.PI) * 17;
+    const angle = mix(liftAngle, -.04, progress);
+    if (progress < .19) {
+      foldedSlip(revealX, y, target.width * (1 + progress * 1.4), angle, target.tint);
+    }
+    if (progress > .08) {
+      ctx.globalAlpha = ease(segment(progress, .08, .19));
+      openSlip(revealX, y, segment(progress, .08, 1), current.number, angle);
+      ctx.globalAlpha = 1;
+    }
+  } else if (!current && displayed !== null) {
+    openSlip(revealX, 180, 1, displayed, -.04);
+  }
+  if (current && !current.reduced) confetti(time, current.pieces);
+}
+
+function resize() {
+  const box = canvas.getBoundingClientRect();
+  const ratio = Math.min(devicePixelRatio || 1, 2.5);
+  canvas.width = Math.max(1, Math.round(box.width * ratio));
+  canvas.height = Math.max(1, Math.round(box.height * ratio));
+  const scale = Math.min(canvas.width / W, canvas.height / H);
+  ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
+  paint(active ? active.time : 0);
+}
+new ResizeObserver(resize).observe(canvas);
+
+function audioReady() {
+  if (!soundOn) return;
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return;
+    if (!audio) {
+      audio = new AudioEngine();
+      rustle = audio.createBuffer(1, audio.sampleRate * .32, audio.sampleRate);
+      const samples = rustle.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 1.5;
+    }
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  } catch {
+    // Audio is optional. Browser audio policies never affect the draw.
+  }
+}
+
+function paperSound(volume, playbackRate) {
+  if (!soundOn || !audio || audio.state !== "running" || !rustle) return;
+  const source = audio.createBufferSource();
+  source.buffer = rustle;
+  source.playbackRate.value = playbackRate;
+  const filter = audio.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 2050;
+  filter.Q.value = .7;
+  const envelope = audio.createGain();
+  envelope.gain.value = volume;
+  source.connect(filter).connect(envelope).connect(audio.destination);
+  source.start();
+}
+
+function chime(final) {
+  if (!soundOn || !audio || audio.state !== "running") return;
+  const notes = final ? [440, 554.37, 659.25, 880] : [523.25, 659.25, 783.99];
+  notes.forEach((frequency, index) => {
+    const start = audio.currentTime + index * .067;
+    const bell = audio.createOscillator();
+    bell.type = "sine";
+    bell.frequency.value = frequency;
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(.055, start + .017);
+    envelope.gain.exponentialRampToValueAtTime(.0001, start + .5);
+    bell.connect(envelope).connect(audio.destination);
+    bell.start(start);
+    bell.stop(start + .52);
+  });
+}
+
+function makeConfetti() {
+  const colors = ["#ffdc87", "#cbb16d", "#f6ead0", "#8db796", "#da9759"];
+  return Array.from({length: 24}, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    return {
+      x: 373 + side * (103 + Math.random() * 19),
+      y: 157 + Math.random() * 65,
+      dx: side * (88 + Math.random() * 143),
+      dy: -77 - Math.random() * 160,
+      size: 3 + Math.random() * 5,
+      angle: Math.random() * Math.PI,
+      spin: (Math.random() - .5) * 12,
+      alpha: .46 + Math.random() * .42,
+      color: colors[index % colors.length]
+    };
+  });
+}
+
+function finishDraw(selection) {
+  displayed = selection.number;
+  slips = selection.remaining;
+  const slot = slots[drawCount];
+  slot.textContent = String(selection.number);
+  slot.setAttribute("aria-label", `${drawCount + 1}번째 쪽지, ${selection.number}번`);
+  slot.classList.add("filled");
+  drawCount += 1;
+  $("count").textContent = String(drawCount);
+  running = false;
+  const finished = drawCount === TOTAL;
+  for (const button of [$("draw"), $("jar")]) button.disabled = finished;
+  $("drawText").textContent = finished ? "7개 모두 뽑았습니다" : "쪽지 뽑기";
+  if (finished) {
+    $("hint").classList.add("finished");
+    $("hint").textContent = "새로고침하면 처음부터 뽑을 수 있어요";
+  }
+  $("announcement").textContent = finished
+    ? `${selection.number}번. 쪽지 7개를 모두 뽑았습니다.`
+    : `${drawCount}번째 쪽지에서 ${selection.number}번이 나왔습니다.`;
+  chime(finished);
+}
+
+function tick(now) {
+  const selection = active;
+  if (!selection) return;
+  const elapsed = Math.max(0, now - selection.start);
+  if (selection.reduced) {
+    if (elapsed >= 95) {
+      active = null;
+      finishDraw(selection);
+      paint();
+    } else {
+      animationFrame = requestAnimationFrame(tick);
+    }
+    return;
+  }
+  selection.time = elapsed;
+  if (elapsed >= shuffleAt + 135 && !selection.rustled) {
+    selection.rustled = true;
+    paperSound(.096, .86);
+  }
+  if (elapsed >= liftAt && !selection.lifting) {
+    selection.lifting = true;
+    $("drawText").textContent = "쪽지를 꺼내는 중…";
+  }
+  if (elapsed >= releaseAt - 160 && !selection.unfolded) {
+    selection.unfolded = true;
+    paperSound(.12, 1.19);
+  }
+  if (elapsed >= revealAt && !selection.finished) {
+    selection.finished = true;
+    finishDraw(selection);
+  }
+  if (elapsed >= revealAt + confettiDuration) {
+    active = null;
+    paint();
+    return;
+  }
+  paint(elapsed);
+  animationFrame = requestAnimationFrame(tick);
+}
+
+function startDraw() {
+  if (running || drawCount >= TOTAL) return;
+  audioReady();
+  running = true;
+  for (const button of [$("draw"), $("jar")]) button.disabled = true;
+  $("drawText").textContent = slowMotion.matches ? "쪽지를 꺼내는 중…" : "쪽지를 섞는 중…";
+  $("announcement").textContent = "";
+  cancelAnimationFrame(animationFrame);
+  displayed = null;
+  const placements = shufflePositions();
+  const slip = placements[randomIndex(placements.length)].to;
+  const remaining = placements.map(placement => placement.to)
+    .filter(paper => paper !== slip)
+    .sort((a, b) => a.y - b.y);
+  active = {
+    start: performance.now(),
+    time: 0,
+    slip,
+    placements,
+    remaining,
+    number: numbers[drawCount],
+    pieces: makeConfetti(),
+    reduced: slowMotion.matches
+  };
+  paint();
+  animationFrame = requestAnimationFrame(tick);
+}
+
+$("draw").addEventListener("click", startDraw);
+$("jar").addEventListener("click", startDraw);
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
+  event.preventDefault();
+  startDraw();
+});
+
+$("sound").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("sound").setAttribute("aria-pressed", String(soundOn));
+  $("soundText").textContent = soundOn ? "소리 켜짐" : "소리 꺼짐";
+  if (soundOn) audioReady();
+  else if (audio?.state === "running") audio.suspend().catch(() => {});
+});
+
+const fullscreen = $("fullscreen");
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  fullscreen.hidden = false;
+  fullscreen.addEventListener("click", () => {
+    const operation = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    operation.catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const expanded = Boolean(document.fullscreenElement);
+    fullscreen.setAttribute("aria-pressed", String(expanded));
+    $("fullscreenText").textContent = expanded ? "전체 화면 종료" : "전체 화면";
+  });
+}
+
+resize();
+</script>
+</body>
+</html>
