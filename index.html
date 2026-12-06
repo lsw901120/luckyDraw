@@ -38,7 +38,7 @@ body {
   font-family: var(--sans);
 }
 button { font: inherit; cursor: pointer; text-align: center; }
-.tool, .return-slip, .settings-actions button { display: grid; place-content: center; line-height: 1.2; }
+.tool, .return-slip, .settings-actions button, .count-option { display: grid; place-content: center; line-height: 1.2; }
 button:disabled { cursor: default; }
 button:focus-visible {
   outline: 2px solid #866532;
@@ -321,21 +321,12 @@ kbd {
   --slot-width: max(32px, calc(64 * var(--unit)));
   --slot-gap: max(5px, calc(14 * var(--unit)));
   display: grid;
-  grid-template-columns: repeat(var(--slot-columns, 7), var(--slot-width));
+  min-width: 0;
+  grid-template-columns: repeat(var(--slot-columns, 7), minmax(0, var(--slot-width)));
   gap: var(--slot-gap);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.slots.is-scrollable {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--slot-width);
-  width: calc(7 * var(--slot-width) + 6 * var(--slot-gap));
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .slot {
   position: relative;
@@ -359,7 +350,6 @@ kbd {
   box-shadow: inset 0 0 0 3px #483f2513, 0 4px 10px #53473126;
   animation: stamp .38s ease-out both;
 }
-.slot.long-number { font-size: clamp(1.04rem, calc(21 * var(--unit)), 2.6rem); }
 @keyframes stamp {
   from { transform: translateY(4px) scale(.86); opacity: .45; }
   to { transform: none; opacity: 1; }
@@ -387,35 +377,25 @@ kbd {
 }
 .settings-dialog::backdrop { background: #25382c58; }
 .settings-dialog h2 { margin: 0 0 18px; font-size: 1.3rem; }
-.settings-dialog label { display: block; margin-bottom: 7px; color: var(--muted); font-weight: 700; }
-.settings-dialog input {
-  appearance: textfield;
-  width: 100%;
-  min-height: 45px;
-  padding: 8px 12px;
-  border: 1px solid #a3ae9c;
-  border-radius: 7px;
-  background: #fffefa;
-  color: var(--ink);
-  font: inherit;
-  font-variant-numeric: lining-nums tabular-nums;
-  text-align: center;
-}
-.settings-dialog input::-webkit-inner-spin-button,
-.settings-dialog input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.settings-dialog input:focus-visible { outline: 2px solid #866532; outline-offset: 2px; }
+.count-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .settings-dialog p { margin: 10px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; word-break: keep-all; }
 .settings-actions { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
-.settings-actions button {
+.settings-actions button, .count-option {
   min-height: 42px;
-  padding: 0 16px;
   border: 1px solid var(--edge);
   border-radius: 7px;
   background: #fbfaf5;
   color: var(--ink);
   font-weight: 700;
 }
-.settings-actions button[type="submit"] { border-color: #c9a76e; background: #ead4ac; color: #523c20; }
+.settings-actions button { padding: 0 16px; }
+.count-option { padding: 0; font-variant-numeric: lining-nums tabular-nums; }
+.count-option[aria-pressed="true"], .settings-actions button[type="submit"] {
+  border-color: #bd975d;
+  background: #ead4ac;
+  color: #523c20;
+}
+.count-option[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #bd975d; }
 @media (max-width: 920px) {
   .frame { width: calc(100% - 52px); }
   .copy h1 { font-size: clamp(2.55rem, 6.3vw, 4rem); }
@@ -460,8 +440,14 @@ kbd {
   .result-label { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 33px; }
   .result-label h2 { font-size: .91rem; margin: 0; }
   .slots { --slot-width: calc((100% - 30px) / 7); --slot-gap: 5px; width: 100%; }
-  .slots.is-scrollable { width: 100%; }
+  .slots.is-expanded { grid-template-columns: repeat(var(--slot-columns), minmax(0, 1fr)); }
   .slot { height: 37px; }
+}
+@media (max-width: 430px) {
+  .slots.is-expanded { display: flex; flex-wrap: wrap; justify-content: center; }
+  .slots.is-expanded .slot {
+    flex: 0 0 calc((100% - (var(--compact-columns) - 1) * var(--slot-gap)) / var(--compact-columns));
+  }
 }
 @media (max-width: 660px) and (orientation: portrait) {
   .experience { margin-block: auto; padding-block: 6px; }
@@ -472,6 +458,7 @@ kbd {
 @media (max-width: 325px) {
   .top { gap: 5px; }
   .brand { font-size: .64rem; }
+  .settings-dialog { padding-inline: 16px; }
 }
 @media (pointer: coarse) { .hint:not(.finished) { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
@@ -527,9 +514,7 @@ kbd {
 <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form">
     <h2 id="settings-title">쪽지 수 설정</h2>
-    <label for="slip-count">쪽지 수</label>
-    <input id="slip-count" type="number" min="1" max="100" step="1" inputmode="numeric" value="7" required aria-describedby="settings-range">
-    <p id="settings-range">1~100장</p>
+    <div class="count-options" id="count-options" role="group" aria-label="쪽지 수"></div>
     <p id="settings-impact" hidden>쪽지 수를 바꾸면 현재 뽑기가 초기화됩니다.</p>
     <div class="settings-actions">
       <button id="settings-cancel" type="button">취소</button>
@@ -548,7 +533,6 @@ const returnButton = $("return-slip");
 const slotList = $("slots");
 const settings = $("settings");
 const settingsDialog = $("settings-dialog");
-const countInput = $("slip-count");
 const hint = $("hint");
 const initialHint = [...hint.childNodes];
 const instructions = $("instructions");
@@ -559,7 +543,7 @@ const flightContext = flightCanvas.getContext("2d");
 const W = 720;
 const H = 535;
 const defaultTotal = 7;
-const visibleSlips = 18;
+const maximumTotal = 10;
 const slowMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const portraitLayout = matchMedia("(max-width: 660px) and (orientation: portrait)");
 
@@ -572,18 +556,16 @@ function createSlots(count) {
     return slot;
   });
   slotList.replaceChildren(...entries);
-  slotList.style.setProperty("--slot-columns", String(Math.min(7, count)));
-  slotList.classList.toggle("is-scrollable", count > 7);
-  if (count > 7) slotList.tabIndex = 0;
-  else slotList.removeAttribute("tabindex");
-  slotList.scrollLeft = 0;
+  slotList.style.setProperty("--slot-columns", String(count));
+  slotList.style.setProperty("--compact-columns", String(Math.ceil(count / 2)));
+  slotList.classList.toggle("is-expanded", count > 7);
   return entries;
 }
 
 function savedTotal() {
   try {
     const count = Number(localStorage.getItem("luckyDrawTotal"));
-    if (Number.isInteger(count) && count >= Number(countInput.min) && count <= Number(countInput.max)) return count;
+    if (Number.isInteger(count) && count > 0) return Math.min(count, maximumTotal);
   } catch {}
   return defaultTotal;
 }
@@ -655,8 +637,7 @@ function createSlips(count) {
   return Array.from({length: count}, (_, index) => {
     const base = paperPositions[index % paperPositions.length];
     if (index < paperPositions.length) return base;
-    const layer = Math.min(4, Math.floor(index / paperPositions.length));
-    return {...base, x: base.x + (index % 3 - 1) * 9, y: base.y - layer * 16 + index % 4 * 2,
+    return {...base, x: base.x + (index % 3 - 1) * 9, y: base.y - 16 + index % 4 * 2,
       angle: base.angle + (index % 5 - 2) * .08};
   }).sort((a, b) => a.y - b.y);
 }
@@ -887,10 +868,8 @@ function openSlip(p, x, y, progress, number, angle) {
     p.textBaseline = "middle";
     p.fillText("당 첨  번 호", 0, -height + 38);
     p.fillStyle = "#223427";
-    const text = String(number);
-    const numerals = [119, 100, 80];
-    p.font = `bold ${numerals[text.length - 1]}px Georgia, serif`;
-    p.fillText(text, 0, 19);
+    p.font = `bold ${number >= 10 ? 100 : 119}px Georgia, serif`;
+    p.fillText(String(number), 0, 19);
     sparkle(p, -86, 15, 8, .78 * visible);
     sparkle(p, 86, 15, 8, .78 * visible);
     p.fillStyle = "#9e7e47";
@@ -990,9 +969,7 @@ function paint(time = 0) {
     const reversedLift = mix(releaseAt, liftAt, segment(time, 0, returnDuration));
     movingSlip = risingSlip(target, reversedLift);
   }
-  const count = Math.min(visibleSlips, pile.length);
-  for (let index = 0; index < count; index++) {
-    const slip = pile[Math.floor((index + .5) * pile.length / count)];
+  for (const slip of pile) {
     foldedSlip(slip.x, slip.y, slip.width, slip.angle, slip.tint);
   }
   if (movingSlip && movingSlip.y >= 163) {
@@ -1155,7 +1132,7 @@ function returnLatest() {
     drawCount -= 1;
     selection.slot.textContent = "–";
     selection.slot.setAttribute("aria-label", `${drawCount + 1}번째 쪽지 대기 중`);
-    selection.slot.classList.remove("filled", "long-number");
+    selection.slot.classList.remove("filled");
     $("count").textContent = String(drawCount);
   }
   lastFiled = null;
@@ -1192,7 +1169,6 @@ function finishDraw(selection) {
   slot.textContent = String(selection.number);
   slot.setAttribute("aria-label", `${drawCount + 1}번째 쪽지, ${selection.number}번`);
   slot.classList.add("filled");
-  slot.classList.toggle("long-number", selection.number >= 100);
   drawCount += 1;
   $("count").textContent = String(drawCount);
   const finished = drawCount === total;
@@ -1218,11 +1194,10 @@ function fileSlip(selection) {
   jar.setAttribute("aria-disabled", "true");
   updateReturnButton();
   const destination = selection.slot.getBoundingClientRect();
-  const strip = slotList.getBoundingClientRect();
   const viewport = window.visualViewport;
   const visibleBottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight);
-  if (destination.bottom > visibleBottom || destination.left < strip.left || destination.right > strip.right) {
-    selection.slot.scrollIntoView({behavior: selection.reduced ? "instant" : "smooth", block: "nearest", inline: "nearest"});
+  if (destination.bottom > visibleBottom) {
+    selection.slot.scrollIntoView({behavior: selection.reduced ? "instant" : "smooth", block: "nearest"});
   }
   if (selection.reduced) {
     finishDraw(selection);
@@ -1368,18 +1343,35 @@ function resetDraw(nextTotal) {
   paint();
 }
 
+let selectedTotal = total;
+const countButtons = Array.from({length: maximumTotal}, (_, index) => {
+  const count = index + 1;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "count-option";
+  button.textContent = String(count);
+  button.setAttribute("aria-label", `${count}장`);
+  button.addEventListener("click", () => selectTotal(count));
+  return button;
+});
+$("count-options").replaceChildren(...countButtons);
+
+function selectTotal(count) {
+  selectedTotal = count;
+  countButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === count)));
+}
+
 settings.addEventListener("click", () => {
-  countInput.value = String(total);
+  selectTotal(total);
   $("settings-impact").hidden = drawCount === 0 && !active;
   settingsDialog.showModal();
+  countButtons[total - 1].focus();
 });
 $("settings-cancel").addEventListener("click", () => settingsDialog.close());
 $("settings-form").addEventListener("submit", event => {
   event.preventDefault();
-  if (!countInput.reportValidity()) return;
-  const count = countInput.valueAsNumber;
   settingsDialog.close();
-  if (count !== total) resetDraw(count);
+  if (selectedTotal !== total) resetDraw(selectedTotal);
 });
 
 const sound = $("sound");
