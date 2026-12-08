@@ -203,12 +203,29 @@ button:focus-visible {
   line-height: 1.25;
 }
 #event-name { overflow-wrap: anywhere; }
-.runner-icon {
+.event-icon {
   flex: none;
   width: 22px;
   height: 22px;
   background: currentColor;
+}
+.event-icon[data-icon="star"] {
+  clip-path: polygon(50% 3%, 64% 34%, 98% 38%, 73% 61%, 80% 95%, 50% 78%, 20% 95%, 27% 61%, 2% 38%, 36% 34%);
+}
+.event-icon[data-icon="run"] {
   clip-path: path("M17.9 3.7a2.05 2.05 0 1 1-4.1 0 2.05 2.05 0 1 1 4.1 0Z M13 6.3C14.2 6.4 14.65 7.3 15.75 8.8L19.4 8.6C20.5 8.6 20.6 10.4 19.6 10.6L15.25 11 13.5 9.6 11.6 12.2 15 13.8C15.7 14.1 15.9 14.7 15.8 15.3L15.3 20H13.1L13.5 15.6 9.75 14.45 7.45 17.6C7.15 18 6.85 18.2 6.4 18.2H1.7V16H5.7L8.1 12 10.65 8.5 8.1 8.7 6.15 11.2 4.4 10 6.85 6.9 10.45 6.45Z");
+}
+.event-icon[data-icon="gift"] {
+  clip-path: path("M2 7H7C3 4 7 0 10 3L11 5 12 3C15 0 19 4 15 7H20V11H12V7H10V11H2Z M4 13H10V21H4Z M12 13H18V21H12Z");
+}
+.event-icon[data-icon="trophy"] {
+  clip-path: path(evenodd, "M5 2H17V4H21V7C21 10 19 12 16 12C15 14 14 15 12 15V18H16V20H6V18H10V15C8 15 7 14 6 12C3 12 1 10 1 7V4H5Z M3 6V7C3 8.5 3.8 9.5 5.3 10L5 6Z M19 6H17L16.7 10C18.2 9.5 19 8.5 19 7Z");
+}
+.event-icon[data-icon="music"] {
+  clip-path: path("M8 5L20 2V16C20 18 18.3 19.5 16 19.5C14 19.5 13 18.5 13 17C13 15 15.2 13.6 18 14V7L10 9V18C10 20 8.3 21.5 6 21.5C4 21.5 3 20.5 3 19C3 17 5.2 15.6 8 16Z");
+}
+.event-icon[data-icon="party"] {
+  clip-path: path("M2 21L7 7 16 16Z M11 7L13 2 15 3 13 8Z M15 10L19 6 20.5 7.5 16.5 11.5Z M16 13L21 12 21.5 14 16.5 15Z M5 4L6.5 2.5 8 4 6.5 5.5Z M17 3L18.5 1.5 20 3 18.5 4.5Z");
 }
 .title-mark::after {
   content: "";
@@ -389,6 +406,44 @@ kbd {
   font: inherit;
   font-size: 1rem;
 }
+.event-icon-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  min-inline-size: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.event-icon-options legend {
+  margin-bottom: 7px;
+  padding: 0;
+  text-align: left;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.event-icon-options label { position: relative; cursor: pointer; }
+.event-icon-choice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 7px 3px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: .85rem;
+  line-height: 1.2;
+}
+.event-icon-options input:checked + .event-icon-choice {
+  border-color: #bd975d;
+  background: #ead4ac;
+  color: #523c20;
+  box-shadow: inset 0 0 0 1px #bd975d;
+}
+.event-icon-options input:focus-visible + .event-icon-choice {
+  outline: 2px solid #866532;
+  outline-offset: 2px;
+}
 .count-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .settings-dialog p { margin: 10px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; word-break: keep-all; }
 .settings-actions { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
@@ -441,7 +496,7 @@ kbd {
   .copy h1 span { display: inline; }
   .copy p { font-size: .91rem; }
   .title-mark { justify-content: center; gap: 4px; font-size: .85rem; }
-  .title-mark .runner-icon { transform: scale(.8); }
+  .title-mark .event-icon { transform: scale(.8); }
   .title-mark::after { content: none; }
   .visual { grid-area: 2 / 1; width: 100%; aspect-ratio: 720 / 689; max-height: 514px; }
   .artwork { width: min(119%, 640px); }
@@ -497,7 +552,7 @@ kbd {
 <main class="frame">
   <section class="stage" id="stage" aria-labelledby="title">
     <div class="copy">
-      <div class="title-mark" id="event-mark" hidden><span class="runner-icon" aria-hidden="true"></span><span id="event-name"></span></div>
+      <div class="title-mark" id="event-mark" hidden><span class="event-icon" id="event-icon" data-icon="star" aria-hidden="true"></span><span id="event-name"></span></div>
       <h1 id="title">행운의 <span>쪽지 뽑기</span></h1>
       <p id="instructions">유리통을 눌러 쪽지를 뽑아 보세요.</p>
       <div class="stage-actions">
@@ -527,6 +582,33 @@ kbd {
   <form id="event-name-form">
     <h2 id="event-name-title">행사명 입력</h2>
     <input id="event-name-input" type="text" aria-label="행사명" autocomplete="off" required pattern=".*\S.*" autofocus>
+    <fieldset class="event-icon-options">
+      <legend>아이콘</legend>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="star" checked>
+        <span class="event-icon-choice"><span class="event-icon" data-icon="star" aria-hidden="true"></span>별</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="run">
+        <span class="event-icon-choice"><span class="event-icon" data-icon="run" aria-hidden="true"></span>달리기</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="gift">
+        <span class="event-icon-choice"><span class="event-icon" data-icon="gift" aria-hidden="true"></span>선물</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="trophy">
+        <span class="event-icon-choice"><span class="event-icon" data-icon="trophy" aria-hidden="true"></span>트로피</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="music">
+        <span class="event-icon-choice"><span class="event-icon" data-icon="music" aria-hidden="true"></span>음악</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="event-icon" value="party">
+        <span class="event-icon-choice"><span class="event-icon" data-icon="party" aria-hidden="true"></span>축하</span>
+      </label>
+    </fieldset>
     <div class="settings-actions">
       <button type="submit">시작</button>
     </div>
@@ -1342,6 +1424,7 @@ eventNameDialog.addEventListener("cancel", event => event.preventDefault());
 $("event-name-form").addEventListener("submit", event => {
   event.preventDefault();
   $("event-name").textContent = $("event-name-input").value.trim();
+  $("event-icon").dataset.icon = event.currentTarget.elements["event-icon"].value;
   $("event-mark").hidden = false;
   eventNameDialog.close();
 });
