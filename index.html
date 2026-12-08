@@ -196,12 +196,13 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 16px;
+  min-height: 16px;
   color: var(--accent);
   font-size: clamp(1rem, calc(17 * var(--unit)), 1.8rem);
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.25;
 }
+#event-name { overflow-wrap: anywhere; }
 .runner-icon {
   flex: none;
   width: 22px;
@@ -377,6 +378,17 @@ kbd {
 }
 .settings-dialog::backdrop { background: #25382c58; }
 .settings-dialog h2 { margin: 0 0 18px; font-size: 1.3rem; }
+#event-name-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
 .count-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .settings-dialog p { margin: 10px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; word-break: keep-all; }
 .settings-actions { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
@@ -428,7 +440,7 @@ kbd {
   .copy h1 { margin: 8px 0 9px; font-size: clamp(2rem, 7.8vw, 3rem); letter-spacing: -.067em; }
   .copy h1 span { display: inline; }
   .copy p { font-size: .91rem; }
-  .title-mark { justify-content: center; gap: 4px; height: 12px; font-size: .85rem; }
+  .title-mark { justify-content: center; gap: 4px; font-size: .85rem; }
   .title-mark .runner-icon { transform: scale(.8); }
   .title-mark::after { content: none; }
   .visual { grid-area: 2 / 1; width: 100%; aspect-ratio: 720 / 689; max-height: 514px; }
@@ -485,7 +497,7 @@ kbd {
 <main class="frame">
   <section class="stage" id="stage" aria-labelledby="title">
     <div class="copy">
-      <div class="title-mark"><span class="runner-icon" aria-hidden="true"></span><span>고마뛰</span></div>
+      <div class="title-mark" id="event-mark" hidden><span class="runner-icon" aria-hidden="true"></span><span id="event-name"></span></div>
       <h1 id="title">행운의 <span>쪽지 뽑기</span></h1>
       <p id="instructions">유리통을 눌러 쪽지를 뽑아 보세요.</p>
       <div class="stage-actions">
@@ -511,6 +523,15 @@ kbd {
 </main>
 </div>
 <canvas id="result-flight" class="result-flight" aria-hidden="true" hidden></canvas>
+<dialog class="settings-dialog" id="event-name-dialog" aria-labelledby="event-name-title">
+  <form id="event-name-form">
+    <h2 id="event-name-title">행사명 입력</h2>
+    <input id="event-name-input" type="text" aria-label="행사명" autocomplete="off" required pattern=".*\S.*" autofocus>
+    <div class="settings-actions">
+      <button type="submit">시작</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form">
     <h2 id="settings-title">쪽지 수 설정</h2>
@@ -533,6 +554,7 @@ const returnButton = $("return-slip");
 const slotList = $("slots");
 const settings = $("settings");
 const settingsDialog = $("settings-dialog");
+const eventNameDialog = $("event-name-dialog");
 const hint = $("hint");
 const initialHint = [...hint.childNodes];
 const instructions = $("instructions");
@@ -1310,10 +1332,18 @@ returnButton.addEventListener("click", event => {
   returnLatest();
 });
 document.addEventListener("keydown", event => {
-  if (settingsDialog.open || event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (eventNameDialog.open || settingsDialog.open || event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
   event.preventDefault();
   activateJar();
+});
+
+eventNameDialog.addEventListener("cancel", event => event.preventDefault());
+$("event-name-form").addEventListener("submit", event => {
+  event.preventDefault();
+  $("event-name").textContent = $("event-name-input").value.trim();
+  $("event-mark").hidden = false;
+  eventNameDialog.close();
 });
 
 function resetDraw(nextTotal) {
@@ -1428,6 +1458,7 @@ if ((document.fullscreenEnabled || document.webkitFullscreenEnabled) && enterFul
 }
 
 resize();
+eventNameDialog.showModal();
 </script>
 </body>
 </html>
